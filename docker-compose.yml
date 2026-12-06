@@ -1,0 +1,58 @@
+# GSB firmware object library + streaming composer.
+#
+# Start the API:
+#   docker compose up --build
+# Then open http://localhost:8000/docs or run the end-to-end demo:
+#   docker compose --profile demo run --rm demo
+#
+# On a host with Python 3.11+ the same demo can run against a local uvicorn:
+#   python3 scripts/demo.py --base-url http://127.0.0.1:8000
+
+services:
+  api:
+    build: .
+    image: gsb-firmware-store:1.0.0
+    container_name: gsb-firmware-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      STORE_DIR: /data/store
+      CHUNK_SIZE: "1048576"
+    volumes:
+      - store-data:/data/store
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+
+  # One-shot end-to-end demonstration.  It runs inside the same image and
+  # talks to the api service over the Compose network.
+  demo:
+    profiles: ["demo"]
+    build: .
+    image: gsb-firmware-store:1.0.0
+    container_name: gsb-firmware-demo
+    command:
+      - python
+      - scripts/demo.py
+      - --base-url
+      - http://api:8000
+      - --work
+      - /tmp/demo-work
+      - --big-mb
+      - "256"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  store-data:
+    name: gsb-firmware-store-data

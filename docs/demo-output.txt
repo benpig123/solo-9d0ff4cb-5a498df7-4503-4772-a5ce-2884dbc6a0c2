@@ -1,0 +1,61 @@
+==============================================================================
+GSB firmware object library — API demonstration
+base URL : http://127.0.0.1:8000
+work dir : /tmp/gsb-demo
+==============================================================================
+[15:53:11] health OK: {'status': 'ok', 'store_dir': '/workspace/.demo-data/store', 'object_count': 0}
+  PASS  GET /health returns ok
+[15:53:11] generating fixtures: boot=2MiB, kernel=256MiB (v1+v2), rootfs=64MiB
+[15:53:15] fixture sha256 kernel-v1=6ebca18391200125… kernel-v2=2ef3540c6eebfb26…
+
+-- 1. upload / overwrite / list / metadata ---------------------------
+[15:53:15] PUT /objects/bootloader -> 201 rev=1 size=2097152 in 0.05s (46 MB/s client-side)
+  PASS  upload bootloader checksum matches
+[15:53:18] PUT /objects/kernel -> 201 rev=1 size=268435456 in 3.15s (85 MB/s client-side)
+  PASS  upload kernel checksum matches
+[15:53:20] PUT /objects/rootfs -> 201 rev=1 size=67108864 in 0.99s (68 MB/s client-side)
+  PASS  upload rootfs checksum matches
+[15:53:20] GET /objects -> 200, count=3, names=['bootloader', 'kernel', 'rootfs']
+  PASS  list contains uploaded fragments
+  PASS  kernel metadata shows revision 1 and v1 checksum
+
+-- 2. ordered ranged composition + streaming download ----------------
+[15:53:24] POST /compose firmware-release-1.0 -> 200 rev=1 size=203423744 in 2.68s
+  PASS  release compose succeeds
+  PASS  composed size equals sum of ranges
+  PASS  composed sha256 equals ordered concat
+[15:53:25] GET /objects/firmware-release-1.0 -> 200 203423744 bytes sha=99e7231a98170b59…
+  PASS  downloaded image byte-for-byte matches expected concatenation
+
+-- 3. validation / failure envelopes ---------------------------------
+[15:53:25] out-of-range compose -> 416 code=range_out_of_bounds
+  PASS  range beyond source size -> 416 range_out_of_bounds
+  PASS  failed compose did not create its target
+  PASS  missing source -> 404 object_not_found
+
+-- 4. RACE: overwrite SOURCE while composition is in flight ---------
+[15:53:32] concurrent overwrite PUT kernel <- kernel-v2 -> 200 rev=2 upload 6.41s
+  PASS  race-1 compose finished
+[15:53:34] race-1 compose -> 200 rev=1 elapsed=8.25s; upload window [+0.20s, +6.61s] compose ended at +8.25s
+  PASS  race-1 compose succeeds despite source overwrite
+  PASS  composed image uses the ACCEPTED kernel-v1 + rootfs-v1 bytes
+  PASS  response records the pinned source revision 1 for kernel
+  PASS  downloaded race-1 image checksum == accepted v1 concatenation
+[15:53:37] kernel current meta after overwrite: rev=2 sha=2ef3540c6eebfb26… (v2 sha 2ef3540c6eebfb26…)
+  PASS  source object now serves the overwritten v2 version
+
+-- 5. RACE: overwrite TARGET while composition is in flight -----------
+  PASS  pre-create conflict target at revision 1
+[15:53:38] concurrent target overwrite PUT firmware-conflict -> 200 rev=2 (tiny write, window +0.20s..+0.49s)
+  PASS  race-2 compose finished
+[15:53:43] race-2 compose -> 409 error=target_conflict details={'target': 'firmware-conflict', 'accepted_revision': 1, 'current_revision': 2} elapsed=5.54s
+  PASS  concurrent target write makes compose return 409
+  PASS  409 body uses code target_conflict
+  PASS  conflict details report accepted=1/current=2
+  PASS  failed composition leaves the concurrent target write downloadable
+  PASS  conflict target remains at revision 2 (composition did not replace it)
+
+==============================================================================
+DEMO SUMMARY: 26 passed, 0 failed
+artifacts under: /tmp/gsb-demo
+==============================================================================

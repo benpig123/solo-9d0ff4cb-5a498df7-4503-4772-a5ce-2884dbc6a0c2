@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-8.3.4, pluggy-1.7.0 -- /tmp/gsbvenv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 21 items
+
+tests/test_api_basic.py::test_health PASSED                              [  4%]
+tests/test_api_basic.py::test_root_lists_endpoints PASSED                [  9%]
+tests/test_api_basic.py::test_invalid_names_rejected PASSED              [ 14%]
+tests/test_api_basic.py::test_invalid_routable_names_rejected_over_http PASSED [ 19%]
+tests/test_api_basic.py::test_upload_create_overwrite_and_download PASSED [ 23%]
+tests/test_api_basic.py::test_missing_object_404 PASSED                  [ 28%]
+tests/test_api_basic.py::test_range_downloads PASSED                     [ 33%]
+tests/test_api_basic.py::test_compose_validation_422 PASSED              [ 38%]
+tests/test_compose.py::test_compose_assembles_ranges_in_order_via_http PASSED [ 42%]
+tests/test_compose.py::test_compose_increments_target_revision_and_keeps_history PASSED [ 47%]
+tests/test_compose.py::test_compose_range_beyond_size_416_and_target_untouched PASSED [ 52%]
+tests/test_compose.py::test_compose_missing_source_404 PASSED            [ 57%]
+tests/test_compose.py::test_compose_same_source_twice_and_target_equals_source PASSED [ 61%]
+tests/test_compose_race.py::test_source_overwrite_during_compose_uses_accepted_version PASSED [ 66%]
+tests/test_compose_race.py::test_target_overwrite_during_compose_returns_conflict PASSED [ 71%]
+tests/test_compose_race.py::test_mid_composition_failure_keeps_existing_target PASSED [ 76%]
+tests/test_compose_race.py::test_http_compose_vs_target_overwrite_returns_409 PASSED [ 80%]
+tests/test_compose_race.py::test_two_concurrent_compositions_one_conflicts PASSED [ 85%]
+tests/test_memory_bounds.py::test_copy_range_peak_python_alloc_is_bounded PASSED [ 90%]
+tests/test_memory_bounds.py::test_iter_file_chunks_is_bounded_and_correct PASSED [ 95%]
+tests/test_memory_bounds.py::test_iter_file_chunks_range PASSED          [100%]
+
+=============================== warnings summary ===============================
+../tmp/gsbvenv/lib/python3.11/site-packages/starlette/testclient.py:40
+  /tmp/gsbvenv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 21 passed, 1 warning in 1.23s =========================

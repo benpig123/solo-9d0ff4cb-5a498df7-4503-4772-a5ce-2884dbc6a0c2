@@ -1,0 +1,14 @@
+# docker-compose.yml 校验记录
+时间: 2026-12-06T16:01:35Z
+校验方式: PyYAML 解析 + 官方 Compose Specification JSON Schema (compose-spec.json) + 语义检查
+
+schema errors: 0
+services: ['api', 'demo']
+api ports: ['8000:8000'] | volume: ['store-data']
+api healthcheck: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+demo profiles: ['demo'] | depends_on: {'api': {'condition': 'service_healthy'}}
+demo command: python scripts/demo.py --base-url http://api:8000 --work /tmp/demo-work --big-mb 256
+RESULT: VALID
+
+备注: 本沙箱无 docker 守护进程/root/用户命名空间，无法执行 docker compose up；
+      应用已用同款 uvicorn 命令在 Python 3.11 venv 实测（见 demo-output.txt / pytest-output.txt）。

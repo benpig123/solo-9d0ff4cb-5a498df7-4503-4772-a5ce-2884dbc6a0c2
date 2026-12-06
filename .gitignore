@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Runtime data (local runs; Docker uses a named volume)
+/data/
+data/
+.demo-data/
+demo-work/
+/tmp/
+
+# Captured large artifacts
+*.part
+*.img
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
